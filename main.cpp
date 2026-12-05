@@ -189,7 +189,8 @@ class $modify(SpikeTrailEditor, LevelEditorLayer) {
 };
 
 // ---------------------------------------------------------------------------
-// Переключатель в интерфейсе редактора (синхронизирован с настройкой мода).
+// Переключатель в интерфейсе редактора: иконка шипа в правом верхнем углу
+// (синхронизирована с настройкой мода). Включено — шип яркий, выключено — серый.
 // ---------------------------------------------------------------------------
 class $modify(SpikeTrailUI, EditorUI) {
 	bool init(LevelEditorLayer* editor) {
@@ -197,21 +198,40 @@ class $modify(SpikeTrailUI, EditorUI) {
 
 		auto win = CCDirector::get()->getWinSize();
 
+		int id = static_cast<int>(Mod::get()->getSettingValue<int64_t>("spike-id"));
+
+		auto makeSpr = [id](bool on) -> CCSprite* {
+			CCSprite* spr = nullptr;
+			if (auto frame = ObjectToolbox::sharedState()->intKeyToFrame(id)) {
+				spr = CCSprite::createWithSpriteFrameName(frame);
+			}
+			if (!spr) spr = CCSprite::createWithSpriteFrameName("spike_01_001.png");
+			if (!spr) spr = CCSprite::create();
+			if (!on) {
+				spr->setColor(ccc3(90, 90, 90));
+				spr->setOpacity(150);
+			}
+			return spr;
+		};
+
+		auto offSpr = makeSpr(false);
+		auto onSpr = makeSpr(true);
+
 		auto menu = CCMenu::create();
 		menu->setPosition(ccp(0.f, 0.f));
 
-		auto toggler = CCMenuItemToggler::createWithStandardSprites(
-			this, menu_selector(SpikeTrailUI::onToggleSpikes), 0.6f
+		auto toggler = CCMenuItemToggler::create(
+			offSpr, onSpr, this, menu_selector(SpikeTrailUI::onToggleSpikes)
 		);
-		toggler->toggle(Mod::get()->getSettingValue<bool>("enabled"));
-		toggler->setPosition(ccp(30.f, win.height - 120.f));
-		menu->addChild(toggler);
 
-		auto label = CCLabelBMFont::create("Spike trail", "bigFont.fnt");
-		label->setScale(0.35f);
-		label->setAnchorPoint(ccp(0.f, 0.5f));
-		label->setPosition(ccp(48.f, win.height - 120.f));
-		menu->addChild(label);
+		// Подгоняем размер иконки под ~28 px
+		float maxSide = std::max(onSpr->getContentSize().width, onSpr->getContentSize().height);
+		if (maxSide > 0.f) toggler->setScale(28.f / maxSide);
+
+		toggler->toggle(Mod::get()->getSettingValue<bool>("enabled"));
+		// Самый правый верхний угол
+		toggler->setPosition(ccp(win.width - 20.f, win.height - 20.f));
+		menu->addChild(toggler);
 
 		this->addChild(menu, 100);
 		return true;
