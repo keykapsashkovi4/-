@@ -45,6 +45,8 @@ static void decorate(EditorUI* ui, DecoStyle const& st) {
     }
 }
 
+static bool g_popupOpen = false;
+
 // ---------- Меню на F2 (Geode v5/v6: Popup не шаблонный) ----------
 class DecoPopup : public geode::Popup {
 protected:
@@ -71,6 +73,7 @@ protected:
         return true;
     }
 public:
+    ~DecoPopup() { g_popupOpen = false; }
     static DecoPopup* create(EditorUI* ui) {
         auto r = new DecoPopup();
         if (r->init(ui)) { r->autorelease(); return r; }
@@ -78,11 +81,38 @@ public:
     }
 };
 
-// В 2.209 сначала вызывается handleAction (ванильные бинды),
-// а если он вернул false, диспетчер зовёт keyDown. F2 не занят, так что дойдёт сюда.
+// Открытие меню: кнопка "Deco" в редакторе (работает всегда) + F2 (если хук клавиш сработает).
+static void openDecoMenu(EditorUI* ui) {
+    if (g_popupOpen) return;
+    g_popupOpen = true;
+    DecoPopup::create(ui)->show();
+}
+
 class $modify(DecoEditorUI, EditorUI) {
+    bool init(LevelEditorLayer* lel) {
+        if (!EditorUI::init(lel)) return false;
+        g_popupOpen = false;
+
+        auto win = CCDirector::get()->getWinSize();
+        auto menu = CCMenu::create();
+        auto spr = ButtonSprite::create("Deco");
+        spr->setScale(0.6f);
+        auto btn = CCMenuItemExt::createSpriteExtra(spr, [this](auto) {
+            log::info("AutoDeco: button pressed");
+            openDecoMenu(this);
+        });
+        menu->addChild(btn);
+        menu->setPosition({win.width / 2.f, win.height - 22.f});
+        this->addChild(menu, 100);
+        return true;
+    }
+
     void keyDown(enumKeyCodes key, double timestamp) {
-        if (key == KEY_F2) { DecoPopup::create(this)->show(); return; }
+        if (key == KEY_F2) {
+            log::info("AutoDeco: F2 pressed");
+            openDecoMenu(this);
+            return;
+        }
         EditorUI::keyDown(key, timestamp);
     }
 };
