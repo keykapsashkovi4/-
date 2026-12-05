@@ -1,5 +1,5 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/EditorUI.hpp>
+#include <Geode/modify/EditorPauseLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 
@@ -189,24 +189,22 @@ class $modify(SpikeTrailEditor, LevelEditorLayer) {
 };
 
 // ---------------------------------------------------------------------------
-// Переключатель в интерфейсе редактора: круглая кнопка с шипом сверху
-// по центру экрана (синхронизирована с настройкой мода).
-// Включено — кнопка яркая, выключено — серая и полупрозрачная.
+// Переключатель в меню паузы редактора: кнопка с шипом и подписью
+// (синхронизирована с настройкой мода). Включено — кнопка яркая,
+// выключено — серая и полупрозрачная.
 // ---------------------------------------------------------------------------
-class $modify(SpikeTrailUI, EditorUI) {
-	bool init(LevelEditorLayer* editor) {
-		if (!EditorUI::init(editor)) return false;
+class $modify(SpikeTrailPause, EditorPauseLayer) {
+	void customSetup() {
+		EditorPauseLayer::customSetup();
 
 		auto win = CCDirector::get()->getWinSize();
 		int id = static_cast<int>(Mod::get()->getSettingValue<int64_t>("spike-id"));
 
 		auto makeBtn = [id](bool on) -> CCNode* {
-			// Подложка — всегда видна
 			CCSprite* bg = CCSprite::createWithSpriteFrameName(on ? "GJ_button_01.png" : "GJ_button_02.png");
 			if (!bg) bg = CCSprite::createWithSpriteFrameName("GJ_button_01.png");
 			if (!bg) bg = CCSprite::create();
 
-			// Шип поверх подложки
 			CCSprite* spike = nullptr;
 			if (auto frame = ObjectToolbox::sharedState()->intKeyToFrame(id)) {
 				spike = CCSprite::createWithSpriteFrameName(frame);
@@ -236,17 +234,21 @@ class $modify(SpikeTrailUI, EditorUI) {
 		menu->setPosition(ccp(0.f, 0.f));
 
 		auto toggler = CCMenuItemToggler::create(
-			makeBtn(false), makeBtn(true), this, menu_selector(SpikeTrailUI::onToggleSpikes)
+			makeBtn(false), makeBtn(true), this, menu_selector(SpikeTrailPause::onToggleSpikes)
 		);
-		toggler->setScale(0.6f);
+		toggler->setScale(0.8f);
 		toggler->toggle(Mod::get()->getSettingValue<bool>("enabled"));
-		// Сверху по центру экрана
-		toggler->setPosition(ccp(win.width / 2.f, win.height - 22.f));
+		// Слева снизу в меню паузы
+		toggler->setPosition(ccp(35.f, 35.f));
 		menu->addChild(toggler);
 
-		this->addChild(menu, 1000);
-		log::info("Spike trail: кнопка добавлена в редактор");
-		return true;
+		auto label = CCLabelBMFont::create("Spike trail", "bigFont.fnt");
+		label->setScale(0.45f);
+		label->setAnchorPoint(ccp(0.f, 0.5f));
+		label->setPosition(ccp(62.f, 35.f));
+		menu->addChild(label);
+
+		this->addChild(menu, 100);
 	}
 
 	void onToggleSpikes(CCObject* sender) {
