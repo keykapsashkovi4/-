@@ -1,0 +1,58 @@
+{
+	"geode": "4.0.0",
+	"gd": {
+		"win": "2.2081",
+		"android": "2.2081",
+		"mac": "2.2081",
+		"ios": "2.2081"
+	},
+	"id": "user.hitbox-spike-trail",
+	"name": "Hitbox Spike Trail",
+	"version": "v1.0.0",
+	"developer": "user",
+	"description": "В плейтесте редактора ставит шипы по краям следа игрока: в углах стыка хитбоксов соседних кадров.",
+	"settings": {
+		"enabled": {
+			"type": "bool",
+			"name": "Включено",
+			"description": "Тот же переключатель есть кнопкой в редакторе (Spike trail).",
+			"default": true
+		},
+		"spike-id": {
+			"type": "int",
+			"name": "ID объекта шипа",
+			"description": "8 — обычный шип, 39 — малый шип.",
+			"default": 8,
+			"min": 1,
+			"max": 4000
+		},
+		"frame-interval": {
+			"type": "int",
+			"name": "Каждые N кадров",
+			"default": 1,
+			"min": 1,
+			"max": 60
+		},
+		"offset": {
+			"type": "float",
+			"name": "Отступ от края хитбокса",
+			"description": "Насколько центр шипа сдвинут наружу от стороны хитбокса.",
+			"default": 15.0,
+			"min": 0.0,
+			"max": 60.0
+		},
+		"max-objects": {
+			"type": "int",
+			"name": "Лимит шипов за плейтест",
+			"description": "Защита от переполнения редактора объектами.",
+			"default": 20000,
+			"min": 100,
+			"max": 200000
+		},
+		"include-player2": {
+			"type": "bool",
+			"name": "Ставить и за второго игрока",
+			"default": true
+		}
+	}
+}
