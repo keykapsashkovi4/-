@@ -189,51 +189,63 @@ class $modify(SpikeTrailEditor, LevelEditorLayer) {
 };
 
 // ---------------------------------------------------------------------------
-// Переключатель в интерфейсе редактора: иконка шипа в правом верхнем углу
-// (синхронизирована с настройкой мода). Включено — шип яркий, выключено — серый.
+// Переключатель в интерфейсе редактора: круглая кнопка с шипом сверху
+// по центру экрана (синхронизирована с настройкой мода).
+// Включено — кнопка яркая, выключено — серая и полупрозрачная.
 // ---------------------------------------------------------------------------
 class $modify(SpikeTrailUI, EditorUI) {
 	bool init(LevelEditorLayer* editor) {
 		if (!EditorUI::init(editor)) return false;
 
 		auto win = CCDirector::get()->getWinSize();
-
 		int id = static_cast<int>(Mod::get()->getSettingValue<int64_t>("spike-id"));
 
-		auto makeSpr = [id](bool on) -> CCSprite* {
-			CCSprite* spr = nullptr;
-			if (auto frame = ObjectToolbox::sharedState()->intKeyToFrame(id)) {
-				spr = CCSprite::createWithSpriteFrameName(frame);
-			}
-			if (!spr) spr = CCSprite::createWithSpriteFrameName("spike_01_001.png");
-			if (!spr) spr = CCSprite::create();
-			if (!on) {
-				spr->setColor(ccc3(90, 90, 90));
-				spr->setOpacity(150);
-			}
-			return spr;
-		};
+		auto makeBtn = [id](bool on) -> CCNode* {
+			// Подложка — всегда видна
+			CCSprite* bg = CCSprite::createWithSpriteFrameName(on ? "GJ_button_01.png" : "GJ_button_02.png");
+			if (!bg) bg = CCSprite::createWithSpriteFrameName("GJ_button_01.png");
+			if (!bg) bg = CCSprite::create();
 
-		auto offSpr = makeSpr(false);
-		auto onSpr = makeSpr(true);
+			// Шип поверх подложки
+			CCSprite* spike = nullptr;
+			if (auto frame = ObjectToolbox::sharedState()->intKeyToFrame(id)) {
+				spike = CCSprite::createWithSpriteFrameName(frame);
+			}
+			if (!spike) spike = CCSprite::createWithSpriteFrameName("spike_01_001.png");
+
+			if (spike) {
+				float side = std::max(spike->getContentSize().width, spike->getContentSize().height);
+				float target = bg->getContentSize().width * 0.6f;
+				if (side > 0.f) spike->setScale(target / side);
+				spike->setPosition(bg->getContentSize() / 2.f);
+				bg->addChild(spike);
+			}
+
+			if (!on) {
+				bg->setColor(ccc3(110, 110, 110));
+				bg->setOpacity(170);
+				if (spike) {
+					spike->setColor(ccc3(110, 110, 110));
+					spike->setOpacity(170);
+				}
+			}
+			return bg;
+		};
 
 		auto menu = CCMenu::create();
 		menu->setPosition(ccp(0.f, 0.f));
 
 		auto toggler = CCMenuItemToggler::create(
-			offSpr, onSpr, this, menu_selector(SpikeTrailUI::onToggleSpikes)
+			makeBtn(false), makeBtn(true), this, menu_selector(SpikeTrailUI::onToggleSpikes)
 		);
-
-		// Подгоняем размер иконки под ~28 px
-		float maxSide = std::max(onSpr->getContentSize().width, onSpr->getContentSize().height);
-		if (maxSide > 0.f) toggler->setScale(28.f / maxSide);
-
+		toggler->setScale(0.6f);
 		toggler->toggle(Mod::get()->getSettingValue<bool>("enabled"));
-		// Самый правый верхний угол
-		toggler->setPosition(ccp(win.width - 20.f, win.height - 20.f));
+		// Сверху по центру экрана
+		toggler->setPosition(ccp(win.width / 2.f, win.height - 22.f));
 		menu->addChild(toggler);
 
-		this->addChild(menu, 100);
+		this->addChild(menu, 1000);
+		log::info("Spike trail: кнопка добавлена в редактор");
 		return true;
 	}
 
